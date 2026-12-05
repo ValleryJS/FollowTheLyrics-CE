@@ -1,5 +1,6 @@
 import hashlib
 import io
+from pathlib import Path
 import types
 
 import pytest
@@ -17,7 +18,6 @@ def test_windows_helper_restarts_with_fresh_pyinstaller_environment():
 
 
 def test_release_workflow_can_publish_packaged_version():
-    from pathlib import Path
 
     workflow = (
         Path(__file__).resolve().parents[1] / ".github/workflows/release.yml"
