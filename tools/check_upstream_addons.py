@@ -74,7 +74,8 @@ def problems(directory: Path) -> list[str]:
 
 def main() -> int:
     names = sys.argv[1:] or [
-        item.name for item in ADDONS.iterdir()
+        item.name
+        for item in ADDONS.iterdir()
         if item.is_dir() and (item / "manifest.json").exists()
     ]
     failed = False

@@ -119,8 +119,7 @@ def test_catalogue_detects_newer_versions(installed, available, expected):
 
 def test_official_catalogue_url():
     assert (
-        Catalogue().url
-        == "https://raw.githubusercontent.com/"
+        Catalogue().url == "https://raw.githubusercontent.com/"
         "War3l/FollowTheLyrics-Addons/main/catalog.json"
     )
 
