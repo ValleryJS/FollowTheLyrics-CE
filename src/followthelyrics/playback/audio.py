@@ -135,7 +135,10 @@ class AudioBeats:
                         block, buf = buf[:BLOCK], buf[BLOCK:]
                         strength = detector.feed(block, now)
                         if self.on_levels is not None:
-                            energy = min(1.0, float(np.sqrt(np.mean(block * block))) * 8.0)
+                            energy = min(
+                                1.0,
+                                float(np.sqrt(np.mean(block * block))) * 8.0,
+                            )
                             bass = min(1.0, detector.prev / 30.0)
                             self.on_levels(energy, bass, strength)
                         if strength > 0:

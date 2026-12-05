@@ -182,3 +182,40 @@ class DiscordPresence:
         self._stop.set()
         self._changed.set()
         self._thread.join(timeout=2)
+
+
+_presence = None
+_api = None
+_current_track = None
+
+
+def on_enable(api):
+    global _presence, _api
+    _api = api
+    _presence = DiscordPresence()
+    _presence.configure(api.get_setting("enabled", True), api.get_setting("client_id", ""))
+
+
+def on_track(track):
+    global _current_track
+    _current_track = track
+    if _presence is not None and _api is not None:
+        _presence.configure(
+            _api.get_setting("enabled", True),
+            _api.get_setting("client_id", ""),
+            track,
+        )
+
+
+def on_settings_changed(settings):
+    if _presence is not None:
+        _presence.configure(settings.get("enabled", True), settings.get("client_id", ""), _current_track)
+
+
+def on_disable():
+    global _presence, _api, _current_track
+    if _presence is not None:
+        _presence.shutdown()
+    _presence = None
+    _api = None
+    _current_track = None

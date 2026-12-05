@@ -28,7 +28,9 @@ def held_fx(meta, pos, shake=True):
     amp = 0.10 + 0.24 * inten
     if pos <= end:
         k = ease_out(clamp((pos - start) / max(0.25, end - start)))
-        amount = (0.8 + 2.8 * inten) * k if shake and (end - start) > 0.8 else 0.0
+        amount = (
+            (0.8 + 2.8 * inten) * k if shake and (end - start) > 0.8 else 0.0
+        )
         dx = amount * math.sin(pos * 61 + start * 13)
         dy = amount * math.sin(pos * 47 + start * 7 + 1.3)
         return 1 + amp * k, dx, dy, k, 1 + 0.07 * inten * k

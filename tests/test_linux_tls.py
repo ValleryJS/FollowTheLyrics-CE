@@ -14,8 +14,8 @@ def test_fedora_trust_store_selected_without_default_bundle(monkeypatch):
     monkeypatch.setattr(
         tls.os.path,
         "isfile",
-        lambda path: path == (
-            "/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem"
+        lambda path: (
+            path == ("/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem")
         ),
     )
     assert tls.configure_linux_ca_bundle(env) is True

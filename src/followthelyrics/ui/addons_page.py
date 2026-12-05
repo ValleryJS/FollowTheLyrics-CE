@@ -5,10 +5,15 @@ from pathlib import Path
 
 from PyQt6.QtCore import QThread
 from PyQt6.QtCore import pyqtSignal
+from PyQt6.QtWidgets import QCheckBox
+from PyQt6.QtWidgets import QDialog
+from PyQt6.QtWidgets import QDialogButtonBox
 from PyQt6.QtWidgets import QFileDialog
+from PyQt6.QtWidgets import QFormLayout
 from PyQt6.QtWidgets import QFrame
 from PyQt6.QtWidgets import QHBoxLayout
 from PyQt6.QtWidgets import QLabel
+from PyQt6.QtWidgets import QLineEdit
 from PyQt6.QtWidgets import QMessageBox
 from PyQt6.QtWidgets import QPushButton
 from PyQt6.QtWidgets import QVBoxLayout
@@ -160,7 +165,13 @@ class AddonsPage(QFrame):
             desc.setWordWrap(True)
             desc.setProperty("role", "hint")
             details.addWidget(desc)
-            kind = "FTL plug-in" if addon.kind == "ftl" else "Game mod"
+            kind = (
+                "FTL plug-in"
+                if addon.kind == "ftl"
+                else "Game integration"
+                if addon.kind == "game"
+                else "External add-on"
+            )
             badge = QLabel(f"Approved  ·  {kind}")
             badge.setProperty("role", "hint")
             details.addWidget(badge)
@@ -174,7 +185,7 @@ class AddonsPage(QFrame):
             line.addLayout(details, 1)
             if local:
                 label = "Update" if update_available else "Installed"
-            elif addon.kind == "external":
+            elif addon.kind != "ftl":
                 label = (
                     "Download update" if update_available else "Download ZIP"
                 )
@@ -191,7 +202,7 @@ class AddonsPage(QFrame):
     def get_approved(self, addon):
         if self.task is not None:
             return
-        if addon.kind == "external":
+        if addon.kind != "ftl":
             name = f"{addon.id}-{addon.version}.zip"
             chosen, _ = QFileDialog.getSaveFileName(
                 self,
@@ -214,7 +225,7 @@ class AddonsPage(QFrame):
         )
 
     def approved_downloaded(self, addon, path):
-        if addon.kind == "external":
+        if addon.kind != "ftl":
             self.app.addons.mark_external_download(addon.id, addon.version)
             QMessageBox.information(
                 self,
@@ -303,12 +314,72 @@ class AddonsPage(QFrame):
                 )
             )
             line.addWidget(toggle)
+            if self.app.addons.setting_definitions(addon.id):
+                configure = QPushButton("Configure")
+                configure.clicked.connect(
+                    lambda checked=False, name=addon.id: self.configure_addon(
+                        name
+                    )
+                )
+                line.addWidget(configure)
             remove = QPushButton("Remove")
             remove.clicked.connect(
                 lambda checked=False, name=addon.id: self.remove_addon(name)
             )
             line.addWidget(remove)
             self.installed_layout.addWidget(row)
+
+    def configure_addon(self, addon_id):
+        definitions = self.app.addons.setting_definitions(addon_id)
+        values = self.app.addons.get_settings(addon_id)
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Add-on settings")
+        layout = QVBoxLayout(dialog)
+        form = QFormLayout()
+        widgets = {}
+        for item in definitions:
+            field: QCheckBox | QLineEdit
+            if item["type"] == "boolean":
+                field = QCheckBox()
+                field.setChecked(values[item["key"]])
+            else:
+                field = QLineEdit(values[item["key"]])
+            form.addRow(item.get("label", item["key"]), field)
+            widgets[item["key"]] = field
+        layout.addLayout(form)
+        buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Save
+            | QDialogButtonBox.StandardButton.Cancel
+        )
+        buttons.accepted.connect(dialog.accept)
+        buttons.rejected.connect(dialog.reject)
+        layout.addWidget(buttons)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+        updated = {
+            key: field.isChecked()
+            if isinstance(field, QCheckBox)
+            else field.text()
+            for key, field in widgets.items()
+        }
+        try:
+            self.app.addons.set_settings(addon_id, updated)
+        except Exception as exc:  # noqa: BLE001
+            QMessageBox.warning(self, "Settings not saved", str(exc))
+        self.render_installed()
+        self.refresh_overlay()
+
+    def refresh_overlay(self):
+        overlay = getattr(self.app, "overlay", None)
+        if overlay is None:
+            return
+        overlay.apply_geometry()
+        if overlay.lines:
+            overlay.on_lyrics(overlay.track_key, list(overlay.lines))
+        overlay.poke()
+        panel = getattr(self.app, "panel", None)
+        if panel is not None:
+            panel.refresh_screens()
 
     def toggle_addon(self, addon_id, enable):
         if enable:
@@ -325,11 +396,26 @@ class AddonsPage(QFrame):
         try:
             if enable:
                 self.app.addons.enable(addon_id)
+                track = getattr(self.app, "real_track", None)
+                if track is not None:
+                    self.app.addons.emit(
+                        "on_track",
+                        {
+                            "title": track.title,
+                            "artist": track.artist,
+                            "album": track.album,
+                            "playing": track.playing,
+                            "duration": track.duration,
+                            "position": track.position,
+                            "app": track.app,
+                        },
+                    )
             else:
                 self.app.addons.disable(addon_id)
         except Exception as exc:  # noqa: BLE001
             QMessageBox.warning(self, "Add-on error", str(exc))
         self.render_installed()
+        self.refresh_overlay()
 
     def remove_addon(self, addon_id):
         answer = QMessageBox.question(
@@ -345,5 +431,6 @@ class AddonsPage(QFrame):
             self.app.addons.uninstall(addon_id)
             self.render_installed()
             self.show_catalogue(self.entries)
+            self.refresh_overlay()
         except Exception as exc:  # noqa: BLE001
             QMessageBox.warning(self, "Remove failed", str(exc))

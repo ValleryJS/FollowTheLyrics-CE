@@ -1,0 +1,22 @@
+{
+  "id": "music-visualizer",
+  "name": "Instrumental Visualizer and Progress",
+  "version": "1.0.0",
+  "api_version": 1,
+  "entry": "addon.py",
+  "description": "Optional waveform during instrumental gaps and a song progress bar.",
+  "settings": [
+    {
+      "key": "visualizer",
+      "label": "Instrumental waveform",
+      "type": "boolean",
+      "default": true
+    },
+    {
+      "key": "progress",
+      "label": "Song progress indicator",
+      "type": "boolean",
+      "default": false
+    }
+  ]
+}

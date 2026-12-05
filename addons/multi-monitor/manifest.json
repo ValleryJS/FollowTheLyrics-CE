@@ -1,0 +1,8 @@
+{
+  "id": "multi-monitor",
+  "name": "Spanned Multi-Monitor Lyrics",
+  "version": "1.0.0",
+  "api_version": 1,
+  "entry": "addon.py",
+  "description": "Display lyrics across multiple screens as one layout."
+}

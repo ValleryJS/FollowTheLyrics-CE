@@ -34,7 +34,9 @@ def tr(text: str) -> str:
 
 TEXTS: dict[str, tuple[str, str, str]] = {
     "Tremblement des mots": (
-        "Word shake", "Temblor de palabras", "文字抖动",
+        "Word shake",
+        "Temblor de palabras",
+        "文字抖动",
     ),
     "Fait trembler les mots pendant les notes tenues.": (
         "Shakes words during sustained notes.",
@@ -42,7 +44,9 @@ TEXTS: dict[str, tuple[str, str, str]] = {
         "在延长音时抖动文字。",
     ),
     "Redimensionnement du texte": (
-        "Text scaling", "Escalado del texto", "文字缩放",
+        "Text scaling",
+        "Escalado del texto",
+        "文字缩放",
     ),
     "Agrandit les mots sur le beat et les notes tenues.": (
         "Enlarges words on beats and sustained notes.",
@@ -371,13 +375,21 @@ TEXTS: dict[str, tuple[str, str, str]] = {
         "Colores del texto",
         "文字颜色",
     ),
-    "Couleur personnalisée": ("Custom colour", "Color personalizado", "自定义颜色"),
+    "Couleur personnalisée": (
+        "Custom colour",
+        "Color personalizado",
+        "自定义颜色",
+    ),
     "Une couleur fixe, indépendante de la pochette.": (
         "A fixed colour, independent of album art.",
         "Un color fijo, independiente de la portada.",
         "固定颜色，不随专辑封面变化。",
     ),
-    "Choisir une couleur…": ("Choose a colour…", "Elegir un color…", "选择颜色…"),
+    "Choisir une couleur…": (
+        "Choose a colour…",
+        "Elegir un color…",
+        "选择颜色…",
+    ),
     "Choisir une couleur": ("Choose a colour", "Elegir un color", "选择颜色"),
     "Choisissez la couleur utilisée en mode Personnalisé.": (
         "Choose the colour used in Custom mode.",

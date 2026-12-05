@@ -2,7 +2,6 @@ import logging
 import math
 import sys
 import time
-from importlib.resources import files
 from typing import TYPE_CHECKING
 from typing import TypeAlias
 
@@ -31,6 +30,7 @@ from PyQt6.QtWidgets import QWidget
 
 from followthelyrics import fonts
 from followthelyrics import i18n
+from followthelyrics.addons.theme import current_icon
 from followthelyrics.system import hotkeys
 
 logger = logging.getLogger(__name__)
@@ -56,6 +56,7 @@ def preferred_font_family(available, platform):
         if name in available:
             return name
     return QFont().defaultFamily()
+
 
 BG = "#08080a"
 CARD = "#17ffffff"
@@ -140,7 +141,7 @@ def ease_out_back(t):
 
 
 if TYPE_CHECKING:
-    _HoverBase: TypeAlias = QWidget
+    _HoverBase: TypeAlias = QWidget  # noqa: UP040
 else:
     _HoverBase = object
 
@@ -202,7 +203,8 @@ def draw_logo_glow(p, rect, color=LOGO_COLOR):
 
 
 def icon_pixmap(size=64):
-    source = QPixmap(str(files("followthelyrics").joinpath("assets", "cat_edition.png")))
+    path = current_icon()
+    source = QPixmap(str(path)) if path is not None else QPixmap()
     if not source.isNull():
         return source.scaled(
             size,

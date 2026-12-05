@@ -1,7 +1,9 @@
-from importlib.resources import files
+from pathlib import Path
 
 
-def test_cat_edition_icon_is_bundled():
-    icon = files("followthelyrics").joinpath("assets", "cat_edition.png")
-    with icon.open("rb") as image:
-        assert image.read(8) == b"\x89PNG\r\n\x1a\n"
+def test_theme_icon_is_packaged_separately():
+    path = (
+        Path(__file__).resolve().parents[1]
+        / "addons/cats-edition-theme/icon.png"
+    )
+    assert path.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"

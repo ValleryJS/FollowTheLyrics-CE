@@ -116,6 +116,7 @@ class Overlay(QWidget):
         self._card_rect = None
         self._scratch = None
         self.windowing = windowing
+        self.addon_manager: Any = None
         self._fg_hook = None
         self._zones_key: tuple[Any, ...] = ()
         self._hero_cache = {}
@@ -134,8 +135,16 @@ class Overlay(QWidget):
         self.top_timer.start(500)
 
     def apply_geometry(self):
-        if self.cfg.get("screen") == screens.SPAN_ALL:
-            bounds = screens.spanned_geometry(QGuiApplication.screens())
+        manager = getattr(self, "addon_manager", None)
+        layout = (
+            manager.screen_layout(
+                QGuiApplication.screens(), self.cfg.get("screen")
+            )
+            if manager is not None
+            else None
+        )
+        if layout is not None:
+            bounds, _ = layout
             if not bounds.isNull():
                 self.setGeometry(bounds)
                 self.update_zones()
@@ -149,10 +158,16 @@ class Overlay(QWidget):
         self.reset_layout()
 
     def placement_areas(self):
-        if self.cfg.get("screen") == screens.SPAN_ALL:
-            areas = screens.spanned_screen_areas(QGuiApplication.screens())
-            if areas:
-                return areas
+        manager = getattr(self, "addon_manager", None)
+        layout = (
+            manager.screen_layout(
+                QGuiApplication.screens(), self.cfg.get("screen")
+            )
+            if manager is not None
+            else None
+        )
+        if layout is not None and layout[1]:
+            return layout[1]
         return [QRectF(0, 0, self.width(), self.height())]
 
     def chosen_screen(self):
@@ -283,10 +298,11 @@ class Overlay(QWidget):
             if lines[0].time > 0.5:
                 lines = [model.Line(0.0, ""), *list(lines)]
             analysis.compute_word_meta(lines)
-            analysis.mark_chorus(lines)
-            if not self.cfg.get("repeat_effect", True):
-                for line in lines:
-                    line.chorus = False
+            for line in lines:
+                line.chorus = False
+            manager = getattr(self, "addon_manager", None)
+            if manager is not None:
+                manager.prepare_lyrics(lines)
             if self.track is not None:
                 parsing.mark_title_lines(
                     lines, self.track.title, self.track.artist
@@ -484,9 +500,11 @@ class Overlay(QWidget):
         return self.cfg.get("mode") in ("classic", "typewriter")
 
     def stacked(self):
-        return (settings.text_scaling_enabled(self.cfg)
-                and self.cfg.get("mode") == "edit"
-                and self.cfg.get("stack", True))
+        return (
+            settings.text_scaling_enabled(self.cfg)
+            and self.cfg.get("mode") == "edit"
+            and self.cfg.get("stack", True)
+        )
 
     def word_score(self, line, word, cstart, index):
         key = analysis.word_key(word)
@@ -668,7 +686,11 @@ class Overlay(QWidget):
         band = self.column_band()
         pos = self.cfg.get("position", "left")
         chorus = line.chorus
-        mul = (1.12 if (chorus and self.cfg.get("mode") == "classic") else 1.0) if settings.text_scaling_enabled(self.cfg) else 1.0
+        mul = (
+            (1.12 if (chorus and self.cfg.get("mode") == "classic") else 1.0)
+            if settings.text_scaling_enabled(self.cfg)
+            else 1.0
+        )
         ax = {"left": band.left(), "right": band.right()}.get(
             pos, band.center().x()
         )
@@ -801,10 +823,14 @@ class Overlay(QWidget):
         if a <= 0.003:
             return
         sc = (
-            animation.lerp(1.4, 1.0, animation.ease_out_back(k))
-            * (1 + 0.05 * self.beat_pulse())
-            * (1 + 0.05 * (1 - out))
-        ) if settings.text_scaling_enabled(self.cfg) else 1.0
+            (
+                animation.lerp(1.4, 1.0, animation.ease_out_back(k))
+                * (1 + 0.05 * self.beat_pulse())
+                * (1 + 0.05 * (1 - out))
+            )
+            if settings.text_scaling_enabled(self.cfg)
+            else 1.0
+        )
         font = f["font"]
         fm = QFontMetricsF(font)
         tw = fm.horizontalAdvance(f["text"])
@@ -891,12 +917,15 @@ class Overlay(QWidget):
         self.particles = alive
 
         toast_on = now < self.toast_until or now < self.zones_until
+        manager = getattr(self, "addon_manager", None)
+        hud = self.hud_context(pos_now)
+        show_hud = manager.hud_active(hud) if manager is not None else False
         since = now - self.track_changed_at
         wanted = (
             not self.user_hidden
             and self.track is not None
             and self.playing
-            and (self.state == "ok" or since < 4.0 or self.cfg.get("song_progress"))
+            and (self.state == "ok" or since < 4.0 or show_hud)
         )
         self.lyrics_gate = wanted or not toast_on
         show = wanted or toast_on
@@ -907,8 +936,10 @@ class Overlay(QWidget):
 
         region = QRegion()
         if self.alpha > 0.003:
-            if self.cfg.get("song_progress") or self._show_instrumental(pos_now):
-                region = region.united(QRegion(self._hud_bounds().toAlignedRect()))
+            if show_hud:
+                region = region.united(
+                    QRegion(self._hud_bounds().toAlignedRect())
+                )
             pad = int(120 * self.cfg["scale"])
             if self.column_mode():
                 b = self.column_band()
@@ -950,9 +981,7 @@ class Overlay(QWidget):
         animating = abs(target - self.alpha) > 0.002 or self.is_animating(
             now, pos_now
         )
-        animating = animating or (wanted and self._show_instrumental(pos_now))
-        if wanted and self.cfg.get("song_progress"):
-            animating = True
+        animating = animating or (wanted and show_hud)
         if not dirty.isEmpty() and (
             animating
             or self.was_animating
@@ -980,9 +1009,17 @@ class Overlay(QWidget):
         if self.alpha < 0.003:
             return
         p = QPainter(self)
-        if self.cfg.get("screen") == screens.SPAN_ALL:
+        manager = getattr(self, "addon_manager", None)
+        layout = (
+            manager.screen_layout(
+                QGuiApplication.screens(), self.cfg.get("screen")
+            )
+            if manager is not None
+            else None
+        )
+        if layout is not None:
             clip = QRegion()
-            for area in self.placement_areas():
+            for area in layout[1]:
                 clip = clip.united(QRegion(area.toRect()))
             p.setClipRegion(clip)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -1027,48 +1064,50 @@ class Overlay(QWidget):
 
         self.draw_particles(p)
         self.draw_card(p)
-        if self.lyrics_gate and self.track is not None and self.playing and not self.user_hidden:
-            self.draw_music_hud(p, pos)
+        manager = getattr(self, "addon_manager", None)
+        if (
+            manager is not None
+            and self.lyrics_gate
+            and self.track is not None
+            and self.playing
+            and not self.user_hidden
+        ):
+            manager.render_hud(p, self.hud_context(pos))
         p.end()
 
     def _hud_bounds(self):
         area = self.placement_areas()[0]
         return QRectF(area.center().x() - 110, area.bottom() - 88, 220, 72)
 
-    def _show_instrumental(self, pos):
-        if not self.cfg.get("instrumental_visualizer") or self.state != "ok" or not self.lines:
-            return False
-        idx = max(0, self.current_index(pos))
-        line = self.lines[idx]
-        if not line.text.strip():
-            return True
-        next_time = self.times[idx + 1] if idx + 1 < len(self.times) else None
-        end = line.end if line.end is not None else line.time + max(2.0, len(line.text.split()) * 0.4)
-        return next_time is not None and next_time - max(end, pos) > 2.0 and pos > end
-
-    def draw_music_hud(self, p, pos):
-        bounds = self._hud_bounds()
-        p.save()
-        p.setOpacity(p.opacity() * self.alpha * 0.85)
-        accent = self.colors()[0]
-        if self._show_instrumental(pos):
-            pen = QPen(accent, 2.5)
-            pen.setCapStyle(Qt.PenCapStyle.RoundCap)
-            p.setPen(pen)
-            phase = self.clock() * 5.0
-            pulse = max(0.15, self.beat_pulse())
-            for i in range(25):
-                height = 4 + (9 + pulse * 16) * abs(math.sin(phase + i * 0.42))
-                x = bounds.center().x() - 72 + i * 6
-                y = bounds.top() + 22
-                p.drawLine(QPointF(x, y - height / 2), QPointF(x, y + height / 2))
-        if self.cfg.get("song_progress"):
-            duration = getattr(self.track, "duration", 0) or 0
-            if duration > 0:
-                bar = QRectF(bounds.left() + 15, bounds.bottom() - 14, bounds.width() - 30, 3)
-                p.fillRect(bar, QColor(255, 255, 255, 65))
-                p.fillRect(QRectF(bar.left(), bar.top(), bar.width() * animation.clamp(pos / duration), bar.height()), accent)
-        p.restore()
+    def hud_context(self, pos):
+        line_text = ""
+        line_end = 0.0
+        next_time = None
+        if self.lines and self.state == "ok":
+            idx = max(0, self.current_index(pos))
+            line = self.lines[idx]
+            line_text = line.text
+            line_end = (
+                line.end
+                if line.end is not None
+                else line.time + max(2.0, len(line.text.split()) * 0.4)
+            )
+            if idx + 1 < len(self.times):
+                next_time = self.times[idx + 1]
+        return {
+            "position": pos,
+            "duration": getattr(self.track, "duration", 0) or 0,
+            "playing": self.playing,
+            "ready": self.state == "ok" and bool(self.lines),
+            "line_text": line_text,
+            "line_end": line_end,
+            "next_time": next_time,
+            "bounds": self._hud_bounds(),
+            "accent": self.colors()[0],
+            "alpha": self.alpha,
+            "pulse": self.beat_pulse(),
+            "now": self.clock(),
+        }
 
     def sung_end(self, idx):
         line = self.lines[idx]
@@ -1109,9 +1148,13 @@ class Overlay(QWidget):
                 pl.dir[1] * d * (1 - animation.ease_out(k)),
             )
         elif pl.enter == "pop":
-            sc = animation.lerp(
-                1.7 if pl.chorus else 1.4, 1.0, animation.ease_out_back(k)
-            ) if settings.text_scaling_enabled(self.cfg) else 1.0
+            sc = (
+                animation.lerp(
+                    1.7 if pl.chorus else 1.4, 1.0, animation.ease_out_back(k)
+                )
+                if settings.text_scaling_enabled(self.cfg)
+                else 1.0
+            )
         else:
             oy = -60 * self.cfg["scale"] * (1 - animation.ease_out_back(k))
         sc *= self.beat_scale(pl.chorus)
@@ -1361,14 +1404,9 @@ class Overlay(QWidget):
             )
         if path is None:
             path = self.text_path(text, font).translated(x, base_y)
-        if self.cfg.get("lyric_depth"):
-            p.fillPath(path.translated(3, 5), QColor(0, 0, 0, 115))
-            p.fillPath(path.translated(1.5, 2.5), QColor(0, 0, 0, 100))
-        if self.cfg.get("lyric_outline"):
-            pen = QPen(QColor(self.cfg.get("outline_color", "#000000")),
-                       float(self.cfg.get("outline_width", 2.0)))
-            pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
-            p.strokePath(path, pen)
+        addon_manager = getattr(self, "addon_manager", None)
+        if addon_manager is not None:
+            addon_manager.render_text_effects(p, path)
         p.fillPath(path, brush)
 
     def text_path(self, text, font):
@@ -1455,7 +1493,11 @@ class Overlay(QWidget):
                 base_y = ascent
                 plain = stack and r != hero
                 brush = (
-                    QBrush(self.colors()[0] if custom else QColor(255, 255, 255, 215 if white else 245))
+                    QBrush(
+                        self.colors()[0]
+                        if custom
+                        else QColor(255, 255, 255, 215 if white else 245)
+                    )
                     if plain
                     else self.fill_brush(x0, roww, chorus or stack)
                 )
@@ -1475,7 +1517,8 @@ class Overlay(QWidget):
                         continue
                     sc, dx, dy, glow_k, sx = (
                         animation.held_fx(
-                            meta.get(cstart), pos,
+                            meta.get(cstart),
+                            pos,
                             shake=self.cfg.get("word_shake") is True,
                         )
                         if timed
@@ -1697,7 +1740,11 @@ class Overlay(QWidget):
             s = self.cfg["scale"]
             rect = QRectF(cx + 4 * s, cy - ascent * 0.8, 4 * s, ascent * 0.95)
             gc = self.glow_color()
-            for grow, al in (((7 * s, 40), (3 * s, 90)) if self.cfg.get("text_glow", False) else ()):
+            for grow, al in (
+                ((7 * s, 40), (3 * s, 90))
+                if self.cfg.get("text_glow", False)
+                else ()
+            ):
                 p.setPen(Qt.PenStyle.NoPen)
                 p.setBrush(QColor(gc.red(), gc.green(), gc.blue(), al))
                 p.drawRoundedRect(

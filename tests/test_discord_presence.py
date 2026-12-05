@@ -1,10 +1,20 @@
+import importlib.util
 import json
 import struct
 from io import BytesIO
+from pathlib import Path
 
-from followthelyrics.system.discord_presence import DiscordIPC
-from followthelyrics.system.discord_presence import activity
-from followthelyrics.system.discord_presence import frame
+PLUGIN = (
+    Path(__file__).resolve().parents[1]
+    / "addons/discord-rich-presence/addon.py"
+)
+spec = importlib.util.spec_from_file_location("ftl_discord_test", PLUGIN)
+assert spec is not None and spec.loader is not None
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+DiscordIPC = mod.DiscordIPC
+activity = mod.activity
+frame = mod.frame
 
 
 def test_discord_frame_has_opcode_and_byte_length():
@@ -18,14 +28,18 @@ def test_discord_frame_has_opcode_and_byte_length():
 def test_discord_presence_only_shares_playing_tracks():
     assert activity(None) is None
     assert activity({"playing": False, "title": "Private"}) is None
-    assert activity({"playing": True, "title": "Track", "artist": "Artist"}) == {
+    assert activity(
+        {"playing": True, "title": "Track", "artist": "Artist"}
+    ) == {
         "details": "Track",
         "state": "Artist",
         "instance": False,
-        "buttons": [{
-            "label": "Download FTL-Cat's Edition",
-            "url": "https://github.com/ValleryJS/FollowTheLyrics-CE/releases/latest",
-        }],
+        "buttons": [
+            {
+                "label": "Download FTL-Cat's Edition",
+                "url": "https://github.com/ValleryJS/FollowTheLyrics-CE/releases/latest",
+            }
+        ],
     }
 
 

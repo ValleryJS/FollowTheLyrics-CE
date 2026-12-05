@@ -9,7 +9,9 @@ def test_unhandled_exception_is_logged_before_default_handler(
 ):
     called = []
     monkeypatch.setattr(sys, "excepthook", lambda *args: called.append(args))
-    monkeypatch.setattr(crash_reporting.faulthandler, "enable", lambda **kwargs: None)
+    monkeypatch.setattr(
+        crash_reporting.faulthandler, "enable", lambda **kwargs: None
+    )
     crash_reporting.install(tmp_path / "crash.log")
     try:
         with caplog.at_level(logging.CRITICAL):
