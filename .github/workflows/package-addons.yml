@@ -1,0 +1,60 @@
+name: Package add-ons
+
+on:
+  push:
+    branches:
+      - feature/package-monitor-theme-addons
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Package add-ons
+        run: |
+          python - <<'PY'
+          import json
+          import zipfile
+          from pathlib import Path
+
+          names = ("multi-monitor", "cats-edition-theme")
+          output = Path("dist")
+          output.mkdir(exist_ok=True)
+          for name in names:
+              directory = Path("addons") / name
+              manifest = json.loads((directory / "manifest.json").read_text())
+              assert manifest["id"] == name
+              assert (directory / manifest["entry"]).is_file()
+              extra = manifest.get("theme_icon")
+              if extra:
+                  assert (directory / extra).is_file()
+              path = output / f"{name}-{manifest['version']}.zip"
+              with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as bundle:
+                  for source in sorted(directory.iterdir()):
+                      if source.is_file():
+                          bundle.write(source, source.name)
+              with zipfile.ZipFile(path) as bundle:
+                  assert bundle.testzip() is None
+                  assert "manifest.json" in bundle.namelist()
+                  assert manifest["entry"] in bundle.namelist()
+                  if extra:
+                      assert extra in bundle.namelist()
+              print(f"Packaged {path}")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: multi-monitor-addon
+          path: dist/multi-monitor-*.zip
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cats-edition-theme-addon
+          path: dist/cats-edition-theme-*.zip
+          if-no-files-found: error
