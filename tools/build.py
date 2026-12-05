@@ -211,7 +211,6 @@ def main():
         f"{os.path.join(PACKAGE, 'assets', '*.png')}{os.pathsep}"
         f"{os.path.join('followthelyrics', 'assets')}",
         "--add-data",
-        "--add-data",
         f"{os.path.join(PACKAGE, 'fonts', '*.otf')}{os.pathsep}"
         f"{os.path.join('followthelyrics', 'fonts')}",
         "--add-data",
