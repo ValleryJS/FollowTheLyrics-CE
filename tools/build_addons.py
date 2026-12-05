@@ -19,12 +19,14 @@ def build_addon(name: str, destination: Path) -> Path:
         raise ValueError(f"Unknown add-on: {name}")
     source = ADDONS / name
     files = sorted(
-        p for p in source.rglob("*")
+        p
+        for p in source.rglob("*")
         if p.is_file() and "__pycache__" not in p.parts
     )
-    if not (source / "manifest.json").is_file() or not (
-        source / "addon.py"
-    ).is_file():
+    if (
+        not (source / "manifest.json").is_file()
+        or not (source / "addon.py").is_file()
+    ):
         raise FileNotFoundError(f"Incomplete add-on: {name}")
     destination.parent.mkdir(parents=True, exist_ok=True)
     with ZipFile(destination, "w", ZIP_DEFLATED, compresslevel=9) as archive:
