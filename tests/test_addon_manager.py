@@ -200,11 +200,11 @@ def test_external_download_history_survives_restart(tmp_path):
 
 def test_official_api_fields_and_data_directory(tmp_path):
     addon_source = (
-        "def on_enable(api):\\n"
-        "    global APP_VERSION, DATA_DIR, ADDON_ID\\n"
-        "    APP_VERSION = api.app_version\\n"
-        "    DATA_DIR = api.data_dir\\n"
-        "    ADDON_ID = api.addon_id\\n"
+        "def on_enable(api):\n"
+        "    global APP_VERSION, DATA_DIR, ADDON_ID\n"
+        "    APP_VERSION = api.app_version\n"
+        "    DATA_DIR = api.data_dir\n"
+        "    ADDON_ID = api.addon_id\n"
     )
     manifest = {
         "id": "public-api-test",
