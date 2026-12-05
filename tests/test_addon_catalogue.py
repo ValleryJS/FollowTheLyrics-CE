@@ -115,3 +115,16 @@ def test_unpublished_catalogue_is_empty_not_an_error():
 )
 def test_catalogue_detects_newer_versions(installed, available, expected):
     assert is_newer(installed, available) is expected
+
+
+def test_official_catalogue_url():
+    assert (
+        Catalogue().url
+        == "https://raw.githubusercontent.com/"
+        "War3l/FollowTheLyrics-Addons/main/catalog.json"
+    )
+
+
+def test_official_game_type_is_download_only():
+    item = Catalogue.parse({"addons": listing(kind="game")})[0]
+    assert item.kind == "game"

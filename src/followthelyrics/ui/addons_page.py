@@ -165,7 +165,13 @@ class AddonsPage(QFrame):
             desc.setWordWrap(True)
             desc.setProperty("role", "hint")
             details.addWidget(desc)
-            kind = "FTL plug-in" if addon.kind == "ftl" else "Game mod"
+            kind = (
+                "FTL plug-in"
+                if addon.kind == "ftl"
+                else "Game integration"
+                if addon.kind == "game"
+                else "External add-on"
+            )
             badge = QLabel(f"Approved  ·  {kind}")
             badge.setProperty("role", "hint")
             details.addWidget(badge)
@@ -179,7 +185,7 @@ class AddonsPage(QFrame):
             line.addLayout(details, 1)
             if local:
                 label = "Update" if update_available else "Installed"
-            elif addon.kind == "external":
+            elif addon.kind != "ftl":
                 label = (
                     "Download update" if update_available else "Download ZIP"
                 )
@@ -196,7 +202,7 @@ class AddonsPage(QFrame):
     def get_approved(self, addon):
         if self.task is not None:
             return
-        if addon.kind == "external":
+        if addon.kind != "ftl":
             name = f"{addon.id}-{addon.version}.zip"
             chosen, _ = QFileDialog.getSaveFileName(
                 self,
@@ -219,7 +225,7 @@ class AddonsPage(QFrame):
         )
 
     def approved_downloaded(self, addon, path):
-        if addon.kind == "external":
+        if addon.kind != "ftl":
             self.app.addons.mark_external_download(addon.id, addon.version)
             QMessageBox.information(
                 self,

@@ -196,3 +196,45 @@ def test_external_download_history_survives_restart(tmp_path):
     manager.mark_external_download("ets2-sync", "1.0.0")
     restarted = AddonManager(tmp_path / "data")
     assert restarted.external_version("ets2-sync") == "1.0.0"
+
+
+def test_official_api_fields_and_data_directory(tmp_path):
+    addon_source = (
+        "def on_enable(api):\\n"
+        "    global APP_VERSION, DATA_DIR, ADDON_ID\\n"
+        "    APP_VERSION = api.app_version\\n"
+        "    DATA_DIR = api.data_dir\\n"
+        "    ADDON_ID = api.addon_id\\n"
+    )
+    manifest = {
+        "id": "public-api-test",
+        "name": "Public API",
+        "type": "ftl",
+        "version": "1.0.0",
+        "api_version": 1,
+        "entry": "addon.py",
+        "author": "ValleryJS",
+    }
+    manager = AddonManager(tmp_path / "data")
+    manager.install(package(tmp_path / "public.zip", manifest, addon_source))
+    manager.enable("public-api-test")
+    module = manager.modules["public-api-test"]
+    assert module.ADDON_ID == "public-api-test"
+    assert module.APP_VERSION
+    assert (tmp_path / "data" / "addons" / "public-api-test" / "data").is_dir()
+    assert module.DATA_DIR.endswith("data")
+    manager.shutdown()
+
+
+def test_game_manifest_is_not_loaded_as_python_addon(tmp_path):
+    manager = AddonManager(tmp_path / "data")
+    manifest = {
+        "id": "game-addon",
+        "name": "Game mod",
+        "type": "game",
+        "version": "1.0.0",
+        "api_version": 1,
+        "entry": "addon.py",
+    }
+    with pytest.raises(AddonError, match="Only FTL"):
+        manager.install(package(tmp_path / "game.zip", manifest))

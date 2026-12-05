@@ -40,6 +40,10 @@ class AddonAPI:
 
     def __init__(self, addon_id: str, manager=None):
         self.addon_id = addon_id
+        self.app_version = version.current()
+        self.data_dir = str(manager.root / addon_id / "data") if manager else ""
+        if manager is not None:
+            Path(self.data_dir).mkdir(parents=True, exist_ok=True)
         self._manager = manager
 
     def get_setting(self, key: str, default=None):
@@ -100,6 +104,8 @@ class AddonManager:
             raise AddonError("Invalid add-on ID")
         if data.get("api_version") != 1:
             raise AddonError("Unsupported add-on API version")
+        if data.get("type", "ftl") != "ftl":
+            raise AddonError("Only FTL add-ons can be installed as Python modules")
         if not isinstance(data.get("name"), str) or not data["name"].strip():
             raise AddonError("Missing add-on name")
         if not isinstance(data.get("version"), str) or not data["version"]:

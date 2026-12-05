@@ -1,26 +1,26 @@
-# Optional add-ons
+# Add-ons
 
-The ZIP files in `releases/` can be installed from the application's Add-ons tab. They are **not** pre-approved entries in the official catalogue.
+The add-ons in this repository target the extra hooks in Cat's Edition.
+They are not compatible with the public FTL API v1 without changes to the host.
 
-| ZIP | Function |
+War3l's add-on format is documented at
+https://github.com/War3l/FollowTheLyrics-Addons/blob/main/how-to.md
+
+| Add-on | Extra functionality needed |
 | --- | --- |
-| `discord-rich-presence.zip` | Discord activity and download button |
-| `lyric-effects.zip` | Depth shadows and configurable outlines |
-| `music-visualizer.zip` | Instrumental waveform and optional song progress |
-| `repeated-chorus.zip` | Repeated chorus styling |
-| `multi-monitor.zip` | All-monitor lyric spanning |
-| `cats-edition-theme.zip` | Optional Cat's Edition icon |
+| Discord Rich Presence | Add-on settings; an official Discord Presence add-on already exists |
+| Lyric Effects | Settings and a text rendering callback |
+| Music Visualizer | Settings and HUD rendering callbacks |
+| Repeated Chorus | Mutable lyrics preparation callback and internal analysis module |
+| Multi-Monitor | Screen choice and geometry callbacks |
+| Cat's Edition Theme | Theme icon loading and startup settings |
 
-Install packages individually, enable them under Installed, and use Configure for add-ons with settings. To publish an approved catalogue entry, follow `addons.md` in the repository root.
+These packages can still be installed in this development branch. They should
+not be submitted to the official catalogue as API v1 add-ons.
 
-For developers, the optional callbacks are:
+Build ZIPs with `python tools/build_addons.py`. Check their compatibility
+before publishing with `python tools/check_upstream_addons.py`.
 
-- `on_enable(api)`, `on_disable()`
-- `on_track(track)`, `on_lyrics(key, lines)`
-- `on_settings_changed(settings)`
-- `on_text_effects(painter, path)`
-- `on_hud_active(context)`, `on_render_hud(painter, context)`
-- `on_prepare_lyrics(lines)`
-- `on_screen_choices(options, screens)`, `on_screen_layout(screens, selected)`
-
-Use the render callbacks sparingly. They're invoked on the Qt UI thread. Add-ons with those capabilities must be reviewed carefully because they execute Python inside FTL.
+To propose new official hooks, use a separate upstream core pull request. After
+the hooks are accepted, update the add-ons to the supported API and submit each
+ZIP through the official add-on submission form.

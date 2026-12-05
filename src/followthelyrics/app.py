@@ -368,6 +368,7 @@ class App:
                     "duration": np.duration,
                     "position": np.position,
                     "app": np.app,
+                    "key": str(np.key),
                 }
                 if np
                 else None

@@ -10,8 +10,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 CATALOGUE_URL = (
-    "https://raw.githubusercontent.com/War3l/FollowTheLyrics/"
-    "main/addons/catalog.json"
+    "https://raw.githubusercontent.com/War3l/FollowTheLyrics-Addons/"
+    "main/catalog.json"
 )
 MAX_CATALOGUE_BYTES = 1024 * 1024
 MAX_DOWNLOAD_BYTES = 80 * 1024 * 1024
@@ -92,7 +92,7 @@ class Catalogue:
             ):
                 if not isinstance(item.get(field), str):
                     raise CatalogueError(f"Invalid add-on {field}")
-            if item.get("type") not in ("ftl", "external"):
+            if item.get("type") not in ("ftl", "game", "external"):
                 raise CatalogueError("Unknown add-on installation type")
             if urlsplit(item["download_url"]).scheme != "https":
                 raise CatalogueError("Add-on downloads must use HTTPS")
