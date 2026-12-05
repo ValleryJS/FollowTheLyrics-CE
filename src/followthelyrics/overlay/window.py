@@ -116,6 +116,7 @@ class Overlay(QWidget):
         self._card_rect = None
         self._scratch = None
         self.windowing = windowing
+        self.addon_manager: Any = None
         self._fg_hook = None
         self._zones_key: tuple[Any, ...] = ()
         self._hero_cache = {}
