@@ -358,7 +358,7 @@ class AddonsPage(QFrame):
         }
         try:
             self.app.addons.set_settings(addon_id, updated)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             QMessageBox.warning(self, "Settings not saved", str(exc))
         self.render_installed()
         self.refresh_overlay()
