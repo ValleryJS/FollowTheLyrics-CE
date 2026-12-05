@@ -155,11 +155,17 @@ $ErrorActionPreference = 'Stop'
 $backup = "$TargetExe.old"
 try {
     try { Wait-Process -Id $ParentPid -Timeout 90 -ErrorAction Stop }
-    catch { if (Get-Process -Id $ParentPid -ErrorAction SilentlyContinue) { throw 'Application did not exit in time' } }
+    catch {
+        if (Get-Process -Id $ParentPid -ErrorAction SilentlyContinue) {
+            throw 'Application did not exit in time'
+        }
+    }
     $complete = $false
     for ($attempt = 0; $attempt -lt 25; $attempt++) {
         try {
-            if (Test-Path -LiteralPath $backup) { Remove-Item -LiteralPath $backup -Force }
+            if (Test-Path -LiteralPath $backup) {
+                Remove-Item -LiteralPath $backup -Force
+            }
             Move-Item -LiteralPath $TargetExe -Destination $backup -Force
             try {
                 Move-Item -LiteralPath $NewExe -Destination $TargetExe -Force
@@ -177,11 +183,16 @@ try {
     # Restart as a new PyInstaller onefile process, never as a worker that
     # reuses the previous process's deleted _MEI extraction directory.
     $env:PYINSTALLER_RESET_ENVIRONMENT = '1'
-    Start-Process -FilePath $TargetExe -ArgumentList @('--updated', $InstalledVersion) -WorkingDirectory (Split-Path -Parent $TargetExe)
+    Start-Process -FilePath $TargetExe `
+        -ArgumentList @('--updated', $InstalledVersion) `
+        -WorkingDirectory (Split-Path -Parent $TargetExe)
     # Keep backup for the application to remove on its next startup.
 } catch {
-    Add-Content -LiteralPath (Join-Path $env:TEMP 'FollowTheLyrics-update-error.log') -Value "$(Get-Date -Format o) $_"
-    if (-not (Test-Path -LiteralPath $TargetExe) -and (Test-Path -LiteralPath $backup)) {
+    $errorLog = Join-Path $env:TEMP 'FollowTheLyrics-update-error.log'
+    Add-Content -LiteralPath $errorLog -Value "$(Get-Date -Format o) $_"
+    $missing = -not (Test-Path -LiteralPath $TargetExe)
+    $hasBackup = Test-Path -LiteralPath $backup
+    if ($missing -and $hasBackup) {
         Move-Item -LiteralPath $backup -Destination $TargetExe -Force
     }
     exit 1
