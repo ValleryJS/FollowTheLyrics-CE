@@ -4,7 +4,6 @@ import pytest
 
 from followthelyrics.addons.manager import AddonManager
 
-
 PACKAGES = Path(__file__).resolve().parents[1] / "addons" / "releases"
 
 

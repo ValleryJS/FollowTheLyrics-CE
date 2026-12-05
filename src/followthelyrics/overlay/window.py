@@ -137,8 +137,11 @@ class Overlay(QWidget):
     def apply_geometry(self):
         manager = getattr(self, "addon_manager", None)
         layout = (
-            manager.screen_layout(QGuiApplication.screens(), self.cfg.get("screen"))
-            if manager is not None else None
+            manager.screen_layout(
+                QGuiApplication.screens(), self.cfg.get("screen")
+            )
+            if manager is not None
+            else None
         )
         if layout is not None:
             bounds, _ = layout
@@ -157,8 +160,11 @@ class Overlay(QWidget):
     def placement_areas(self):
         manager = getattr(self, "addon_manager", None)
         layout = (
-            manager.screen_layout(QGuiApplication.screens(), self.cfg.get("screen"))
-            if manager is not None else None
+            manager.screen_layout(
+                QGuiApplication.screens(), self.cfg.get("screen")
+            )
+            if manager is not None
+            else None
         )
         if layout is not None and layout[1]:
             return layout[1]
@@ -494,9 +500,11 @@ class Overlay(QWidget):
         return self.cfg.get("mode") in ("classic", "typewriter")
 
     def stacked(self):
-        return (settings.text_scaling_enabled(self.cfg)
-                and self.cfg.get("mode") == "edit"
-                and self.cfg.get("stack", True))
+        return (
+            settings.text_scaling_enabled(self.cfg)
+            and self.cfg.get("mode") == "edit"
+            and self.cfg.get("stack", True)
+        )
 
     def word_score(self, line, word, cstart, index):
         key = analysis.word_key(word)
@@ -678,7 +686,11 @@ class Overlay(QWidget):
         band = self.column_band()
         pos = self.cfg.get("position", "left")
         chorus = line.chorus
-        mul = (1.12 if (chorus and self.cfg.get("mode") == "classic") else 1.0) if settings.text_scaling_enabled(self.cfg) else 1.0
+        mul = (
+            (1.12 if (chorus and self.cfg.get("mode") == "classic") else 1.0)
+            if settings.text_scaling_enabled(self.cfg)
+            else 1.0
+        )
         ax = {"left": band.left(), "right": band.right()}.get(
             pos, band.center().x()
         )
@@ -811,10 +823,14 @@ class Overlay(QWidget):
         if a <= 0.003:
             return
         sc = (
-            animation.lerp(1.4, 1.0, animation.ease_out_back(k))
-            * (1 + 0.05 * self.beat_pulse())
-            * (1 + 0.05 * (1 - out))
-        ) if settings.text_scaling_enabled(self.cfg) else 1.0
+            (
+                animation.lerp(1.4, 1.0, animation.ease_out_back(k))
+                * (1 + 0.05 * self.beat_pulse())
+                * (1 + 0.05 * (1 - out))
+            )
+            if settings.text_scaling_enabled(self.cfg)
+            else 1.0
+        )
         font = f["font"]
         fm = QFontMetricsF(font)
         tw = fm.horizontalAdvance(f["text"])
@@ -995,8 +1011,11 @@ class Overlay(QWidget):
         p = QPainter(self)
         manager = getattr(self, "addon_manager", None)
         layout = (
-            manager.screen_layout(QGuiApplication.screens(), self.cfg.get("screen"))
-            if manager is not None else None
+            manager.screen_layout(
+                QGuiApplication.screens(), self.cfg.get("screen")
+            )
+            if manager is not None
+            else None
         )
         if layout is not None:
             clip = QRegion()
@@ -1048,8 +1067,10 @@ class Overlay(QWidget):
         manager = getattr(self, "addon_manager", None)
         if (
             manager is not None
-            and self.lyrics_gate and self.track is not None
-            and self.playing and not self.user_hidden
+            and self.lyrics_gate
+            and self.track is not None
+            and self.playing
+            and not self.user_hidden
         ):
             manager.render_hud(p, self.hud_context(pos))
         p.end()
@@ -1066,8 +1087,10 @@ class Overlay(QWidget):
             idx = max(0, self.current_index(pos))
             line = self.lines[idx]
             line_text = line.text
-            line_end = line.end if line.end is not None else line.time + max(
-                2.0, len(line.text.split()) * 0.4
+            line_end = (
+                line.end
+                if line.end is not None
+                else line.time + max(2.0, len(line.text.split()) * 0.4)
             )
             if idx + 1 < len(self.times):
                 next_time = self.times[idx + 1]
@@ -1125,9 +1148,13 @@ class Overlay(QWidget):
                 pl.dir[1] * d * (1 - animation.ease_out(k)),
             )
         elif pl.enter == "pop":
-            sc = animation.lerp(
-                1.7 if pl.chorus else 1.4, 1.0, animation.ease_out_back(k)
-            ) if settings.text_scaling_enabled(self.cfg) else 1.0
+            sc = (
+                animation.lerp(
+                    1.7 if pl.chorus else 1.4, 1.0, animation.ease_out_back(k)
+                )
+                if settings.text_scaling_enabled(self.cfg)
+                else 1.0
+            )
         else:
             oy = -60 * self.cfg["scale"] * (1 - animation.ease_out_back(k))
         sc *= self.beat_scale(pl.chorus)
@@ -1466,7 +1493,11 @@ class Overlay(QWidget):
                 base_y = ascent
                 plain = stack and r != hero
                 brush = (
-                    QBrush(self.colors()[0] if custom else QColor(255, 255, 255, 215 if white else 245))
+                    QBrush(
+                        self.colors()[0]
+                        if custom
+                        else QColor(255, 255, 255, 215 if white else 245)
+                    )
                     if plain
                     else self.fill_brush(x0, roww, chorus or stack)
                 )
@@ -1486,7 +1517,8 @@ class Overlay(QWidget):
                         continue
                     sc, dx, dy, glow_k, sx = (
                         animation.held_fx(
-                            meta.get(cstart), pos,
+                            meta.get(cstart),
+                            pos,
                             shake=self.cfg.get("word_shake") is True,
                         )
                         if timed
@@ -1708,7 +1740,11 @@ class Overlay(QWidget):
             s = self.cfg["scale"]
             rect = QRectF(cx + 4 * s, cy - ascent * 0.8, 4 * s, ascent * 0.95)
             gc = self.glow_color()
-            for grow, al in (((7 * s, 40), (3 * s, 90)) if self.cfg.get("text_glow", False) else ()):
+            for grow, al in (
+                ((7 * s, 40), (3 * s, 90))
+                if self.cfg.get("text_glow", False)
+                else ()
+            ):
                 p.setPen(Qt.PenStyle.NoPen)
                 p.setBrush(QColor(gc.red(), gc.green(), gc.blue(), al))
                 p.drawRoundedRect(

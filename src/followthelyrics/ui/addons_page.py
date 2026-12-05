@@ -311,8 +311,8 @@ class AddonsPage(QFrame):
             if self.app.addons.setting_definitions(addon.id):
                 configure = QPushButton("Configure")
                 configure.clicked.connect(
-                    lambda checked=False, name=addon.id: (
-                        self.configure_addon(name)
+                    lambda checked=False, name=addon.id: self.configure_addon(
+                        name
                     )
                 )
                 line.addWidget(configure)
@@ -351,7 +351,8 @@ class AddonsPage(QFrame):
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return
         updated = {
-            key: field.isChecked() if isinstance(field, QCheckBox)
+            key: field.isChecked()
+            if isinstance(field, QCheckBox)
             else field.text()
             for key, field in widgets.items()
         }
@@ -391,15 +392,18 @@ class AddonsPage(QFrame):
                 self.app.addons.enable(addon_id)
                 track = getattr(self.app, "real_track", None)
                 if track is not None:
-                    self.app.addons.emit("on_track", {
-                        "title": track.title,
-                        "artist": track.artist,
-                        "album": track.album,
-                        "playing": track.playing,
-                        "duration": track.duration,
-                        "position": track.position,
-                        "app": track.app,
-                    })
+                    self.app.addons.emit(
+                        "on_track",
+                        {
+                            "title": track.title,
+                            "artist": track.artist,
+                            "album": track.album,
+                            "playing": track.playing,
+                            "duration": track.duration,
+                            "position": track.position,
+                            "app": track.app,
+                        },
+                    )
             else:
                 self.app.addons.disable(addon_id)
         except Exception as exc:  # noqa: BLE001

@@ -87,10 +87,9 @@ def test_span_option_is_preserved_until_only_one_monitor_remains():
         screens.selection_key([MSI, ASUS], MSI, screens.SPAN_ALL)
         == screens.SPAN_ALL
     )
-    assert (
-        screens.selection_key([MSI], MSI, screens.SPAN_ALL)
-        == screens.key_of([MSI], MSI)
-    )
+    assert screens.selection_key(
+        [MSI], MSI, screens.SPAN_ALL
+    ) == screens.key_of([MSI], MSI)
 
 
 def test_spanned_screen_areas_use_overlay_local_coordinates():

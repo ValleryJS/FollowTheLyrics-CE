@@ -9,27 +9,31 @@ from followthelyrics.config import settings
 def test_text_scaling_defaults_off_and_can_be_enabled(config_path):
     cfg = settings.load_config()
     assert settings.text_scaling_enabled(cfg) is False
-    cfg['text_scaling'] = True
+    cfg["text_scaling"] = True
     settings.save_config(cfg)
     assert settings.text_scaling_enabled(settings.load_config()) is True
 
 
 def test_text_scaling_invalid_saved_value_is_disabled(config_path):
-    config_path.write_text(json.dumps({'text_scaling': 'false'}), encoding='utf-8')
+    config_path.write_text(
+        json.dumps({"text_scaling": "false"}), encoding="utf-8"
+    )
     assert settings.text_scaling_enabled(settings.load_config()) is False
 
 
 def test_word_shake_defaults_off_and_persists(config_path):
-    assert settings.load_config()['word_shake'] is False
+    assert settings.load_config()["word_shake"] is False
     cfg = settings.load_config()
-    cfg['word_shake'] = True
+    cfg["word_shake"] = True
     settings.save_config(cfg)
-    assert settings.load_config()['word_shake'] is True
+    assert settings.load_config()["word_shake"] is True
 
 
 def test_word_shake_rejects_nonboolean_config(config_path):
-    config_path.write_text(json.dumps({'word_shake': 'false'}), encoding='utf-8')
-    assert settings.load_config()['word_shake'] is False
+    config_path.write_text(
+        json.dumps({"word_shake": "false"}), encoding="utf-8"
+    )
+    assert settings.load_config()["word_shake"] is False
 
 
 def test_write_json_replaces_the_file_atomically(tmp_path):
@@ -142,7 +146,14 @@ def test_custom_color_persists(config_path):
     assert loaded["custom_color"] == "#3F7ACD"
 
 
-@pytest.mark.parametrize("bad", ["red", "#fff", "#12GG34", "#12345678", 123, None])
+@pytest.mark.parametrize(
+    "bad", ["red", "#fff", "#12GG34", "#12345678", 123, None]
+)
 def test_invalid_custom_colors_repaired(config_path, bad):
-    config_path.write_text(json.dumps({"color": "custom", "custom_color": bad}), encoding="utf-8")
-    assert settings.load_config()["custom_color"] == settings.DEFAULTS["custom_color"]
+    config_path.write_text(
+        json.dumps({"color": "custom", "custom_color": bad}), encoding="utf-8"
+    )
+    assert (
+        settings.load_config()["custom_color"]
+        == settings.DEFAULTS["custom_color"]
+    )

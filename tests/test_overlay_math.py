@@ -26,8 +26,11 @@ def test_random_lyrics_never_land_in_gaps_between_spanned_monitors():
     cfg = dict(settings.DEFAULTS, screen="__all__", mode="edit")
     overlay = Overlay(cfg, {"bureau": {"zones_interdites": []}}, object())
     overlay.setGeometry(0, 0, 4480, 2340)
-    areas = [QRectF(0, 1050, 1920, 1080), QRectF(1920, 900, 2560, 1440),
-             QRectF(2320, 0, 1600, 900)]
+    areas = [
+        QRectF(0, 1050, 1920, 1080),
+        QRectF(1920, 900, 2560, 1440),
+        QRectF(2320, 0, 1600, 900),
+    ]
     overlay.placement_areas = lambda: areas
     line = model.Line(0, "Lyrics across the displays")
     try:

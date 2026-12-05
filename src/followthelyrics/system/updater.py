@@ -38,7 +38,10 @@ def is_newer(candidate, current):
 
 
 def repo_configured():
-    return "YOUR_GITHUB_USERNAME" not in version.REPO and version.REPO.count("/") == 1
+    return (
+        "YOUR_GITHUB_USERNAME" not in version.REPO
+        and version.REPO.count("/") == 1
+    )
 
 
 def fetch_latest(asset_name, timeout=8):
@@ -142,9 +145,7 @@ def cleanup_leftovers():
     return ok
 
 
-
-
-WINDOWS_HELPER = r'''param(
+WINDOWS_HELPER = r"""param(
     [string]$TargetExe,
     [string]$NewExe,
     [int]$ParentPid,
@@ -185,7 +186,7 @@ try {
     }
     exit 1
 }
-'''
+"""
 
 
 def apply_windows_update(exe, new, installed_version):
@@ -202,11 +203,21 @@ def apply_windows_update(exe, new, installed_version):
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     return subprocess.Popen(
         [
-            "powershell.exe", "-NoProfile", "-NonInteractive",
-            "-ExecutionPolicy", "Bypass", "-File", helper_path,
-            "-TargetExe", exe, "-NewExe", new,
-            "-ParentPid", str(os.getpid()),
-            "-InstalledVersion", installed_version,
+            "powershell.exe",
+            "-NoProfile",
+            "-NonInteractive",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-File",
+            helper_path,
+            "-TargetExe",
+            exe,
+            "-NewExe",
+            new,
+            "-ParentPid",
+            str(os.getpid()),
+            "-InstalledVersion",
+            installed_version,
         ],
         creationflags=flags,
         close_fds=True,

@@ -1,8 +1,7 @@
+import importlib.util
 import json
 import struct
 from io import BytesIO
-
-import importlib.util
 from pathlib import Path
 
 PLUGIN = (
@@ -29,14 +28,18 @@ def test_discord_frame_has_opcode_and_byte_length():
 def test_discord_presence_only_shares_playing_tracks():
     assert activity(None) is None
     assert activity({"playing": False, "title": "Private"}) is None
-    assert activity({"playing": True, "title": "Track", "artist": "Artist"}) == {
+    assert activity(
+        {"playing": True, "title": "Track", "artist": "Artist"}
+    ) == {
         "details": "Track",
         "state": "Artist",
         "instance": False,
-        "buttons": [{
-            "label": "Download FTL-Cat's Edition",
-            "url": "https://github.com/ValleryJS/FollowTheLyrics-CE/releases/latest",
-        }],
+        "buttons": [
+            {
+                "label": "Download FTL-Cat's Edition",
+                "url": "https://github.com/ValleryJS/FollowTheLyrics-CE/releases/latest",
+            }
+        ],
     }
 
 

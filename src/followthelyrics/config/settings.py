@@ -58,7 +58,11 @@ MODES = {
     ),
 }
 POSITIONS = {"left": "Gauche", "center": "Centre", "right": "Droite"}
-COLORS = {"album": "Couleurs de l'album", "white": "Blanc lumineux", "custom": "Couleur personnalisée"}
+COLORS = {
+    "album": "Couleurs de l'album",
+    "white": "Blanc lumineux",
+    "custom": "Couleur personnalisée",
+}
 STYLES = {"kinetic": "Cinétique", "karaoke": "Karaoké", "simple": "Simple"}
 TITLE_DROP = {"always": "Toujours", "desktop": "Hors jeu", "never": "Jamais"}
 
@@ -172,7 +176,12 @@ def load_config():
         cfg["scale"], cfg["offset"] = 1.0, 0.0
     # Custom colours must be opaque #RRGGBB values; older configs are preserved.
     custom = cfg.get("custom_color")
-    if not isinstance(custom, str) or len(custom) != 7 or custom[0] != "#" or any(c not in "0123456789abcdefABCDEF" for c in custom[1:]):
+    if (
+        not isinstance(custom, str)
+        or len(custom) != 7
+        or custom[0] != "#"
+        or any(c not in "0123456789abcdefABCDEF" for c in custom[1:])
+    ):
         cfg["custom_color"] = DEFAULTS["custom_color"]
     else:
         cfg["custom_color"] = custom.upper()

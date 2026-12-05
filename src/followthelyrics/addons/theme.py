@@ -38,7 +38,9 @@ def startup_enabled() -> bool:
     if icon is None:
         return False
     try:
-        state = json.loads((icon.parent.parent / "state.json").read_text(encoding="utf-8"))
+        state = json.loads(
+            (icon.parent.parent / "state.json").read_text(encoding="utf-8")
+        )
         options = state.get(icon.parent.name, {}).get("settings", {})
         return options.get("startup_animation", True) is True
     except (OSError, ValueError, AttributeError, TypeError):

@@ -717,7 +717,9 @@ class Panel(QWidget):
             c.clicked.connect(lambda _=False, k=key: self.set("color", k))
             row.addWidget(c)
         colors.lay.addLayout(row)
-        self.custom_color_button = button(i18n.tr("Choisir une couleur…"), "secondary")
+        self.custom_color_button = button(
+            i18n.tr("Choisir une couleur…"), "secondary"
+        )
         self.custom_color_button.clicked.connect(self.choose_custom_color)
         colors.add_row(
             i18n.tr("Couleur personnalisée"),
@@ -1342,7 +1344,9 @@ class Panel(QWidget):
     def choose_custom_color(self):
         initial = QColor(self.app.cfg.get("custom_color", "#FFB86C"))
         chosen = QColorDialog.getColor(
-            initial, self, i18n.tr("Choisir une couleur"),
+            initial,
+            self,
+            i18n.tr("Choisir une couleur"),
             QColorDialog.ColorDialogOption.DontUseNativeDialog,
         )
         if chosen.isValid():
@@ -1374,7 +1378,9 @@ class Panel(QWidget):
                 f"{i18n.tr('Choisir une couleur…')}  {cfg.get('custom_color', '#FFB86C')}"
             )
             self.custom_color_button.setStyleSheet(
-                "border-left: 6px solid " + cfg.get("custom_color", "#FFB86C") + ";"
+                "border-left: 6px solid "
+                + cfg.get("custom_color", "#FFB86C")
+                + ";"
             )
             self.style_picker.set_value(cfg["style"])
             self.title_drop.set_value(cfg.get("title_drop", "always"))

@@ -21,8 +21,8 @@ from followthelyrics import diagnostics
 from followthelyrics import i18n
 from followthelyrics import logs
 from followthelyrics import version
-from followthelyrics.addons.theme import startup_enabled
 from followthelyrics.addons.manager import AddonManager
+from followthelyrics.addons.theme import startup_enabled
 from followthelyrics.config import games
 from followthelyrics.config import settings
 from followthelyrics.lyrics import demo_song
@@ -248,8 +248,7 @@ class App:
                 )
                 self.quit()
             else:
-                updater.relaunch(self.desktop.session, sys.executable, version
-                )
+                updater.relaunch(self.desktop.session, sys.executable, version)
         except Exception as e:
             logger.warning("on_update_installed failed", exc_info=True)
             self.panel.update_failed(
@@ -358,11 +357,22 @@ class App:
 
     def w_track(self, np):
         self.real_track = np
-        self.addons.emit("on_track", (
-            {"title": np.title, "artist": np.artist, "album": np.album,
-             "playing": np.playing, "duration": np.duration,
-             "position": np.position, "app": np.app} if np else None
-        ))
+        self.addons.emit(
+            "on_track",
+            (
+                {
+                    "title": np.title,
+                    "artist": np.artist,
+                    "album": np.album,
+                    "playing": np.playing,
+                    "duration": np.duration,
+                    "position": np.position,
+                    "app": np.app,
+                }
+                if np
+                else None
+            ),
+        )
         if self.audio:
             self.audio.music_playing = bool(np and np.playing)
         if self.demo:
@@ -404,10 +414,14 @@ class App:
 
     def w_lyrics(self, key, lines):
         self.store_lyrics[key] = lines
-        self.addons.emit("on_lyrics", str(key), [
-            {"time": line.time, "text": line.text, "end": line.end}
-            for line in lines
-        ])
+        self.addons.emit(
+            "on_lyrics",
+            str(key),
+            [
+                {"time": line.time, "text": line.text, "end": line.end}
+                for line in lines
+            ],
+        )
         if not self.demo:
             self.overlay.on_lyrics(key, lines)
 
@@ -488,7 +502,12 @@ class App:
         if key in ("scale", "screen"):
             o.apply_geometry()
         elif key in (
-            "mode", "position", "font", "translation", "stack", "text_scaling"
+            "mode",
+            "position",
+            "font",
+            "translation",
+            "stack",
+            "text_scaling",
         ):
             o.reset_layout()
         if key == "translation":

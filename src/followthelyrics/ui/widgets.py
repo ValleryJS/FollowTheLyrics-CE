@@ -57,6 +57,7 @@ def preferred_font_family(available, platform):
             return name
     return QFont().defaultFamily()
 
+
 BG = "#08080a"
 CARD = "#17ffffff"
 CARD_BORDER = "#26ffffff"

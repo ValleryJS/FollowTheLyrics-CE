@@ -118,9 +118,12 @@ class AddonManager:
                 raise AddonError("Invalid add-on setting definition")
             key = item.get("key")
             kind = item.get("type")
-            if (not isinstance(key, str)
-                    or not re.fullmatch(r"[a-z][a-z0-9_]{0,63}", key)
-                    or key in seen or kind not in ("text", "boolean")):
+            if (
+                not isinstance(key, str)
+                or not re.fullmatch(r"[a-z][a-z0-9_]{0,63}", key)
+                or key in seen
+                or kind not in ("text", "boolean")
+            ):
                 raise AddonError("Invalid add-on setting definition")
             if not isinstance(item.get("label", ""), str):
                 raise AddonError("Invalid setting label")
@@ -129,10 +132,11 @@ class AddonManager:
                 raise AddonError("Invalid setting default")
             seen.add(key)
         platforms = data.get("platforms", [])
-        if platforms and (not isinstance(platforms, list)
-                          or len(platforms) > 3
-                          or any(p not in ("win32", "linux", "darwin")
-                                 for p in platforms)):
+        if platforms and (
+            not isinstance(platforms, list)
+            or len(platforms) > 3
+            or any(p not in ("win32", "linux", "darwin") for p in platforms)
+        ):
             raise AddonError("Invalid supported platforms")
         for field in ("min_ftl_version", "max_ftl_version"):
             if field in data and not re.fullmatch(
