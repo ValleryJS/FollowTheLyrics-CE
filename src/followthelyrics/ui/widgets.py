@@ -141,7 +141,7 @@ def ease_out_back(t):
 
 
 if TYPE_CHECKING:
-    _HoverBase: TypeAlias = QWidget
+    _HoverBase: TypeAlias = QWidget  # noqa: UP040
 else:
     _HoverBase = object
 
