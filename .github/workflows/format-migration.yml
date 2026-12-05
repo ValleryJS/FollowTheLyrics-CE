@@ -1,0 +1,32 @@
+name: Format migration
+
+on:
+  push:
+    branches:
+      - feature/upstream-addon-extraction
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    if: github.repository == 'ValleryJS/FollowTheLyrics-CE'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install "ruff==0.17.5"
+      - name: Format and commit
+        run: |
+          ruff format src tests tools
+          if test -n "$(git status --porcelain)"; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add src tests tools
+            git commit -m "Format add-on packaging"
+            git push origin HEAD:feature/upstream-addon-extraction
+          fi
