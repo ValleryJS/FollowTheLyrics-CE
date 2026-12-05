@@ -1,10 +1,7 @@
-from pathlib import Path
-
 import pytest
 
 from followthelyrics.addons.manager import AddonManager
-
-PACKAGES = Path(__file__).resolve().parents[1] / "addons" / "releases"
+from tools.build_addons import build_addon
 
 
 @pytest.mark.parametrize(
@@ -20,7 +17,8 @@ PACKAGES = Path(__file__).resolve().parents[1] / "addons" / "releases"
 )
 def test_extracted_addon_installs_disabled(tmp_path, name):
     manager = AddonManager(tmp_path)
-    installed = manager.install(PACKAGES / f"{name}.zip")
+    archive = build_addon(name, tmp_path / f"{name}.zip")
+    installed = manager.install(archive)
     assert installed.id == name
     assert installed.enabled is False
     assert installed.approved is False
