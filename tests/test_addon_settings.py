@@ -33,7 +33,9 @@ def test_addon_settings_are_editable_and_persist(tmp_path):
         )
         archive.writestr(
             "addon.py",
-            "def on_enable(api):\n    global CLIENT\n    CLIENT = api.get_setting('client_id', '')\n",
+            ("def on_enable(api):\n"
+             "    global CLIENT\n"
+             "    CLIENT = api.get_setting('client_id', '')\n"),
         )
     manager = AddonManager(tmp_path)
     manager.install(z)
