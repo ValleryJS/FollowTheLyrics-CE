@@ -150,7 +150,7 @@ class AddonManager:
     @staticmethod
     def _version_tuple(value: str) -> tuple[int, ...]:
         parts = tuple(int(part) for part in value.split("."))
-        return (parts + (0, 0, 0, 0))[:4]
+        return (*parts, 0, 0, 0, 0)[:4]
 
     def _check_compatibility(self, manifest: dict) -> None:
         platforms = manifest.get("platforms", [])
