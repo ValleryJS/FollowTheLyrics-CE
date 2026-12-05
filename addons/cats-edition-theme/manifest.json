@@ -1,0 +1,17 @@
+{
+  "id": "cats-edition-theme",
+  "name": "Cat's Edition Theme",
+  "version": "1.0.0",
+  "api_version": 1,
+  "entry": "addon.py",
+  "theme_icon": "icon.png",
+  "description": "Optional Cat's Edition icon and branding. Restart FTL after changing this add-on.",
+  "settings": [
+    {
+      "key": "startup_animation",
+      "type": "boolean",
+      "label": "Animated startup screen",
+      "default": true
+    }
+  ]
+}

@@ -10,21 +10,11 @@ I started working on this fork because I enjoyed the original application and wa
 
 Some of the changes in Cat's Edition include:
 
-- Multi-monitor lyric display options.
-- More controls for lyric animations and visual effects.
+- Optional add-ons for multi-monitor spanning, lyric effects, Discord Rich Presence, chorus detection and instrumental visualization.
 - UI and text-rendering improvements.
-- An optional startup animation.
-- Optional Discord Rich Presence showing the current song.
-- An add-on manager with a catalogue and manual ZIP installation.
+- An optional Cat's Edition theme and startup animation.
+- An add-on manager with a catalogue, manual ZIP installation, settings and compatibility checks.
 - Various bug fixes and quality-of-life changes.
-
-### Club Mode preview
-
-The packaged Windows and Linux builds include the Godot runtime needed for Club Mode. Open **Settings → General → Launch 3D nightclub** after starting FTL. When running from source, you can install [Godot 4](https://godotengine.org/download/) separately or set `FTL_GODOT_PATH` to its executable. Press **1**, **2** or **3** to switch cameras, and **F11** for fullscreen.
-
-Club Mode is still in development. The crowd now uses articulated procedural characters and varied dance loops, but these are stylized placeholders, not finished character models or motion-captured animations.
-
-This isn't an exhaustive changelog. I'm still working on the fork, so features may change between releases.
 
 ## Downloads
 
@@ -53,3 +43,9 @@ python tools/build.py
 All credit for creating FollowTheLyrics goes to **War3l**. Cat's Edition would not exist without the original project.
 
 This repository contains my modifications to that project. For issues specific to this fork, please open an issue **here**, not on War3l's repository.
+
+## Optional add-ons
+
+Add-ons are distributed separately. Install the packages in [`addons/releases`](addons/releases) using **Add-ons > Install ZIP manually**. Then enable them in **Installed**. Use **Configure** to adjust each add-on's settings.
+
+The default FTL application runs without these packages. See [the migration notes](UPSTREAM_MIGRATION.md) for what has been extracted and what still needs review before an upstream pull request.

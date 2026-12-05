@@ -21,6 +21,7 @@ from followthelyrics import diagnostics
 from followthelyrics import i18n
 from followthelyrics import logs
 from followthelyrics import version
+from followthelyrics.addons.theme import startup_enabled
 from followthelyrics.addons.manager import AddonManager
 from followthelyrics.config import games
 from followthelyrics.config import settings
@@ -30,8 +31,6 @@ from followthelyrics.playback import audio
 from followthelyrics.playback import sites
 from followthelyrics.playback import worker
 from followthelyrics.system import crash_reporting
-from followthelyrics.system import club_mode
-from followthelyrics.system import discord_presence
 from followthelyrics.system import hotkeys
 from followthelyrics.system import install
 from followthelyrics.system import startup
@@ -57,10 +56,6 @@ class App:
         self.installation = installation_of(self.desktop, self.startup)
         self.quitting = False
         self.cfg = settings.load_config()
-        self.discord = discord_presence.DiscordPresence()
-        self.club = club_mode.ClubMode()
-        self.discord.configure(self.cfg.get("discord_presence", False),
-                               self.cfg.get("discord_client_id", ""))
         self.addons = AddonManager(settings.DATA_DIR)
         i18n.set_language(self.cfg.get("lang", i18n.DEFAULT))
         self.profiles = games.load_profiles()
@@ -68,6 +63,8 @@ class App:
         self.overlay = window.Overlay(
             self.cfg, self.profiles, self.desktop.windowing
         )
+        self.overlay.addon_manager = self.addons
+        self.overlay.apply_geometry()
         self.overlay.show()
         self.overlay.harden_window()
         self.overlay.keep_on_top()
@@ -105,7 +102,7 @@ class App:
         self.beat_bridge = worker.BeatBridge()
         self.beat_bridge.beat.connect(self.overlay.on_beat)
         self.audio = audio.AudioBeats(
-            self.desktop.audio, self.beat_bridge.beat.emit, self.club.send
+            self.desktop.audio, self.beat_bridge.beat.emit
         )
         self.audio.start()
 
@@ -361,12 +358,6 @@ class App:
 
     def w_track(self, np):
         self.real_track = np
-        self.discord.configure(
-            self.cfg.get("discord_presence", False),
-            self.cfg.get("discord_client_id", ""),
-            {"title": np.title, "artist": np.artist, "playing": np.playing}
-            if np else None,
-        )
         self.addons.emit("on_track", (
             {"title": np.title, "artist": np.artist, "album": np.album,
              "playing": np.playing, "duration": np.duration,
@@ -494,16 +485,6 @@ class App:
         self.cfg[key] = value
         settings.save_config(self.cfg)
         o = self.overlay
-        if key in ("discord_presence", "discord_client_id"):
-            np = self.real_track
-            self.discord.configure(
-                self.cfg.get("discord_presence", False),
-                self.cfg.get("discord_client_id", ""),
-                {"title": np.title, "artist": np.artist, "playing": np.playing}
-                if np else None,
-            )
-        if key == "repeat_effect" and o.lines:
-            o.on_lyrics(o.track_key, list(o.lines))
         if key in ("scale", "screen"):
             o.apply_geometry()
         elif key in (
@@ -702,8 +683,6 @@ class App:
         self.app.quit()
 
     def cleanup(self):
-        self.discord.shutdown()
-        self.club.shutdown()
         self.quitting = True
         self.addons.shutdown()
         self.tray.hide()
@@ -821,7 +800,7 @@ def main():
         if not install.TEST_INSTANCE:
             desktop_startup.refresh()
     intro = None
-    if not args.minimized and settings.load_config().get("startup_animation", True):
+    if not args.minimized and startup_enabled():
         intro = splash.StartupSplash()
         intro.start()
         app.processEvents()

@@ -12,6 +12,8 @@ from pathlib import Path
 from pathlib import PurePosixPath
 from types import ModuleType
 
+from followthelyrics import version
+
 logger = logging.getLogger(__name__)
 ID_PATTERN = re.compile(r"[a-z0-9][a-z0-9_-]{1,63}\Z")
 MAX_ARCHIVE_BYTES = 80 * 1024 * 1024
@@ -36,8 +38,19 @@ class AddonInfo:
 class AddonAPI:
     api_version = 1
 
-    def __init__(self, addon_id: str):
+    def __init__(self, addon_id: str, manager=None):
         self.addon_id = addon_id
+        self._manager = manager
+
+    def get_setting(self, key: str, default=None):
+        if self._manager is None:
+            return default
+        return self._manager.get_settings(self.addon_id).get(key, default)
+
+    def get_settings(self) -> dict:
+        if self._manager is None:
+            return {}
+        return self._manager.get_settings(self.addon_id)
 
     def log(self, message: str) -> None:
         logger.info("Add-on %s: %s", self.addon_id, message)
@@ -96,7 +109,103 @@ class AddonManager:
             r"[a-zA-Z0-9_-]+\.py", entry
         ):
             raise AddonError("Invalid add-on entry file")
+        options = data.get("settings", [])
+        if not isinstance(options, list) or len(options) > 30:
+            raise AddonError("Invalid add-on settings")
+        seen = set()
+        for item in options:
+            if not isinstance(item, dict):
+                raise AddonError("Invalid add-on setting definition")
+            key = item.get("key")
+            kind = item.get("type")
+            if (not isinstance(key, str)
+                    or not re.fullmatch(r"[a-z][a-z0-9_]{0,63}", key)
+                    or key in seen or kind not in ("text", "boolean")):
+                raise AddonError("Invalid add-on setting definition")
+            if not isinstance(item.get("label", ""), str):
+                raise AddonError("Invalid setting label")
+            default = item.get("default", False if kind == "boolean" else "")
+            if not isinstance(default, bool if kind == "boolean" else str):
+                raise AddonError("Invalid setting default")
+            seen.add(key)
+        platforms = data.get("platforms", [])
+        if platforms and (not isinstance(platforms, list)
+                          or len(platforms) > 3
+                          or any(p not in ("win32", "linux", "darwin")
+                                 for p in platforms)):
+            raise AddonError("Invalid supported platforms")
+        for field in ("min_ftl_version", "max_ftl_version"):
+            if field in data and not re.fullmatch(
+                r"[0-9]+(?:\.[0-9]+){1,3}", str(data[field])
+            ):
+                raise AddonError(f"Invalid {field}")
+        if "theme_icon" in data and data["theme_icon"] != "icon.png":
+            raise AddonError("Invalid theme icon path")
         return data
+
+    @staticmethod
+    def _version_tuple(value: str) -> tuple[int, ...]:
+        parts = tuple(int(part) for part in value.split("."))
+        return (parts + (0, 0, 0, 0))[:4]
+
+    def _check_compatibility(self, manifest: dict) -> None:
+        platforms = manifest.get("platforms", [])
+        if platforms and sys.platform not in platforms:
+            raise AddonError("Add-on does not support this operating system")
+        current = self._version_tuple(version.current())
+        minimum = manifest.get("min_ftl_version")
+        maximum = manifest.get("max_ftl_version")
+        if minimum and current < self._version_tuple(minimum):
+            raise AddonError(f"Add-on requires FTL {minimum} or newer")
+        if maximum and current > self._version_tuple(maximum):
+            raise AddonError(f"Add-on does not support FTL after {maximum}")
+
+    def setting_definitions(self, addon_id: str) -> list[dict]:
+        return self._installed_manifest(addon_id).get("settings", [])
+
+    def get_settings(self, addon_id: str) -> dict:
+        definitions = self.setting_definitions(addon_id)
+        stored = self.state.get(addon_id, {}).get("settings", {})
+        if not isinstance(stored, dict):
+            stored = {}
+        values = {}
+        for item in definitions:
+            fallback = False if item["type"] == "boolean" else ""
+            default = item.get("default", fallback)
+            value = stored.get(item["key"], default)
+            expected = bool if item["type"] == "boolean" else str
+            if not isinstance(value, expected):
+                value = default
+            values[item["key"]] = value
+        return values
+
+    def set_settings(self, addon_id: str, values: dict) -> None:
+        current = self.get_settings(addon_id)
+        definitions = {
+            item["key"]: item for item in self.setting_definitions(addon_id)
+        }
+        for key, value in values.items():
+            setting = definitions.get(key)
+            if setting is None or not isinstance(
+                value, bool if setting["type"] == "boolean" else str
+            ):
+                raise AddonError(f"Invalid setting: {key}")
+            if isinstance(value, str) and len(value) > 2048:
+                raise AddonError(f"Setting too long: {key}")
+        current.update(values)
+        state = self.state.setdefault(addon_id, {})
+        state["settings"] = current
+        self._write_state()
+        module = self.modules.get(addon_id)
+        callback = (
+            getattr(module, "on_settings_changed", None) if module else None
+        )
+        if callable(callback):
+            try:
+                callback(dict(current))
+            except Exception as exc:
+                self.errors[addon_id] = str(exc)
+                logger.exception("Add-on %s failed updating settings", addon_id)
 
     def _installed_manifest(self, addon_id: str) -> dict:
         if not ID_PATTERN.fullmatch(addon_id):
@@ -168,6 +277,11 @@ class AddonManager:
     def install(self, archive: str | Path, approved: bool = False) -> AddonInfo:
         manifest, temporary = self._prepare_archive(archive)
         addon_id = manifest["id"]
+        try:
+            self._check_compatibility(manifest)
+        except AddonError:
+            shutil.rmtree(temporary)
+            raise
         target = self.root / addon_id
         try:
             if target.exists():
@@ -188,6 +302,11 @@ class AddonManager:
         if manifest["id"] != addon_id:
             shutil.rmtree(staged)
             raise AddonError("Updated add-on ID does not match installation")
+        try:
+            self._check_compatibility(manifest)
+        except AddonError:
+            shutil.rmtree(staged)
+            raise
 
         original_state = dict(self.state.get(addon_id, {}))
         was_enabled = addon_id in self.modules
@@ -237,6 +356,7 @@ class AddonManager:
 
     def _load(self, addon_id: str) -> None:
         manifest = self._installed_manifest(addon_id)
+        self._check_compatibility(manifest)
         entry = self.root / addon_id / manifest["entry"]
         spec = importlib.util.spec_from_file_location(
             f"ftl_addon_{addon_id.replace('-', '_')}", entry
@@ -249,7 +369,7 @@ class AddonManager:
             spec.loader.exec_module(module)
             callback = getattr(module, "on_enable", None)
             if callable(callback):
-                callback(AddonAPI(addon_id))
+                callback(AddonAPI(addon_id, self))
         except Exception:
             sys.modules.pop(spec.name, None)
             raise
@@ -297,6 +417,85 @@ class AddonManager:
             raise AddonError("Invalid add-on ID")
         self.state[f"external:{addon_id}"] = {"downloaded": version}
         self._write_state()
+
+    def prepare_lyrics(self, lines) -> None:
+        for addon_id, module in list(self.modules.items()):
+            callback = getattr(module, "on_prepare_lyrics", None)
+            if callable(callback):
+                try:
+                    callback(lines)
+                except Exception as exc:
+                    self.errors[addon_id] = str(exc)
+                    logger.exception(
+                        "Add-on %s failed preparing lyrics", addon_id
+                    )
+
+    def extend_screen_choices(self, choices: dict, screen_list) -> None:
+        for addon_id, module in list(self.modules.items()):
+            callback = getattr(module, "on_screen_choices", None)
+            if callable(callback):
+                try:
+                    callback(choices, screen_list)
+                except Exception as exc:
+                    self.errors[addon_id] = str(exc)
+                    logger.exception(
+                        "Add-on %s failed listing displays", addon_id
+                    )
+
+    def screen_layout(self, screen_list, selection):
+        for addon_id, module in list(self.modules.items()):
+            callback = getattr(module, "on_screen_layout", None)
+            if callable(callback):
+                try:
+                    layout = callback(screen_list, selection)
+                    if layout is not None:
+                        return layout
+                except Exception as exc:
+                    self.errors[addon_id] = str(exc)
+                    logger.exception(
+                        "Add-on %s failed resolving displays", addon_id
+                    )
+        return None
+
+    def hud_active(self, context: dict) -> bool:
+        for addon_id, module in list(self.modules.items()):
+            callback = getattr(module, "on_hud_active", None)
+            if callable(callback):
+                try:
+                    if callback(context):
+                        return True
+                except Exception as exc:
+                    self.errors[addon_id] = str(exc)
+                    logger.exception("Add-on %s failed checking HUD", addon_id)
+        return False
+
+    def render_hud(self, painter, context: dict) -> None:
+        for addon_id, module in list(self.modules.items()):
+            callback = getattr(module, "on_render_hud", None)
+            if callable(callback):
+                painter.save()
+                try:
+                    callback(painter, context)
+                except Exception as exc:
+                    self.errors[addon_id] = str(exc)
+                    logger.exception("Add-on %s failed rendering HUD", addon_id)
+                finally:
+                    painter.restore()
+
+    def render_text_effects(self, painter, path) -> None:
+        for addon_id, module in list(self.modules.items()):
+            callback = getattr(module, "on_text_effects", None)
+            if callable(callback):
+                try:
+                    painter.save()
+                    callback(painter, path)
+                except Exception as exc:
+                    self.errors[addon_id] = str(exc)
+                    logger.exception(
+                        "Add-on %s failed rendering text", addon_id
+                    )
+                finally:
+                    painter.restore()
 
     def emit(self, callback_name: str, *args) -> None:
         if callback_name not in ("on_track", "on_lyrics"):

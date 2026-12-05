@@ -1,0 +1,22 @@
+{
+  "id": "discord-rich-presence",
+  "name": "Discord Rich Presence",
+  "version": "1.0.0",
+  "api_version": 1,
+  "entry": "addon.py",
+  "description": "Share the current track on your Discord profile.",
+  "settings": [
+    {
+      "key": "enabled",
+      "type": "boolean",
+      "label": "Share current track",
+      "default": true
+    },
+    {
+      "key": "client_id",
+      "type": "text",
+      "label": "Discord Application ID",
+      "default": ""
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "id": "lyric-effects",
+  "name": "Lyric Depth and Outlines",
+  "version": "1.0.0",
+  "api_version": 1,
+  "entry": "addon.py",
+  "description": "Optional lyric shadows and outlines.",
+  "settings": [
+    {
+      "key": "depth",
+      "type": "boolean",
+      "label": "Depth shadows",
+      "default": true
+    },
+    {
+      "key": "outline",
+      "type": "boolean",
+      "label": "Outline",
+      "default": false
+    },
+    {
+      "key": "color",
+      "type": "text",
+      "label": "Outline colour (#RRGGBB)",
+      "default": "#000000"
+    },
+    {
+      "key": "width",
+      "type": "text",
+      "label": "Outline width (0.5-4.0)",
+      "default": "2.0"
+    }
+  ]
+}

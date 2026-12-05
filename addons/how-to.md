@@ -123,3 +123,26 @@ Don't replace a ZIP at the same URL without updating the hash. Existing catalogu
 Python plug-ins run as part of FTL with the same file and network access as the user running it. They are **not sandboxed**. Stick to what your add-on needs, avoid collecting information you don't need, and make any network access clear in the source code and description.
 
 For a minimal starting point, see `addons/examples/hello/` in the repository.
+
+## Add-on settings
+
+An optional `settings` list in your `manifest.json` makes FTL generate a Configure dialog. Supported types are `text` and `boolean`:
+
+```json
+{
+  "settings": [
+    {"key": "enabled", "type": "boolean", "label": "Enabled", "default": true},
+    {"key": "name", "type": "text", "label": "Display name", "default": ""}
+  ]
+}
+```
+
+Read values in `on_enable(api)` using `api.get_setting("name", "")` or `api.get_settings()`. If the user changes a setting while your add-on is enabled, FTL calls `on_settings_changed(settings)`.
+
+## Extension callbacks
+
+The existing `on_track(track)` and `on_lyrics(key, lines)` callbacks are unchanged. The migration preview also supports `on_prepare_lyrics(lines)`, `on_text_effects(painter, path)`, `on_hud_active(context)`, `on_render_hud(painter, context)`, `on_screen_choices(options, screens)` and `on_screen_layout(screens, selected)`.
+
+Rendering and display-layout callbacks run in the main Qt process. Don't block, perform network I/O or load large assets inside those callbacks. Their use in manually installed add-ons carries the same security risks as executing any third-party Python code.
+
+Add-ons can declare `min_ftl_version`, `max_ftl_version` and `platforms` in their manifest. These are checked on installation and before enabling. The official developer decides which external ZIPs are accepted into the catalogue.
