@@ -105,7 +105,9 @@ class AddonManager:
         if data.get("api_version") != 1:
             raise AddonError("Unsupported add-on API version")
         if data.get("type", "ftl") != "ftl":
-            raise AddonError("Only FTL add-ons can be installed as Python modules")
+            raise AddonError(
+                "Only FTL add-ons can be installed as Python modules"
+            )
         if not isinstance(data.get("name"), str) or not data["name"].strip():
             raise AddonError("Missing add-on name")
         if not isinstance(data.get("version"), str) or not data["version"]:
