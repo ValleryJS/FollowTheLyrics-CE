@@ -332,6 +332,7 @@ class AddonsPage(QFrame):
         form = QFormLayout()
         widgets = {}
         for item in definitions:
+            field: QCheckBox | QLineEdit
             if item["type"] == "boolean":
                 field = QCheckBox()
                 field.setChecked(values[item["key"]])
