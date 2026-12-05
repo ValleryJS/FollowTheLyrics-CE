@@ -1,7 +1,7 @@
 import pytest
+from tools.build_addons import build_addon
 
 from followthelyrics.addons.manager import AddonManager
-from tools.build_addons import build_addon
 
 
 @pytest.mark.parametrize(
