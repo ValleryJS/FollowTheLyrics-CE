@@ -1,5 +1,6 @@
 from pathlib import Path
-from zipfile import ZIP_DEFLATED, ZipFile
+from zipfile import ZIP_DEFLATED
+from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 ADDONS = ROOT / "addons"
